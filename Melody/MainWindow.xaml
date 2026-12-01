@@ -43,7 +43,7 @@
                         </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom">
-                        <TextBlock Text="MELODY / V2.0" FontSize="11" Foreground="{StaticResource MutedText}"/>
+                        <TextBlock Text="MELODY" FontSize="11" Foreground="{StaticResource MutedText}"/>
                         <TextBlock Text="离线 · 本地播放" FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,6,0,0"/>
                     </StackPanel>
                     <ListBox x:Name="NavigationList" SelectionChanged="Navigation_Changed" ScrollViewer.VerticalScrollBarVisibility="Auto"/>

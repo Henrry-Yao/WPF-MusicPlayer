@@ -1,4 +1,4 @@
-# Melody V2.0 — 本地音乐播放器 / 音乐管理
+# Melody — 本地音乐播放器 / 音乐管理
 
 基于已验收的 V1.0 源码增量修改。VS2019、WPF、.NET Framework 4.7.2、C# 7.3、MaterialDesignThemes 4.9.0。新增 TagLibSharp 2.3.0（读取本地歌曲标签），无需数据库或网络接口。音频仍使用 MediaElement，沿用 V1.0 的进度、播放状态、音量和三种播放模式。V1.0 与 V2.0 保存在同一个 Git 仓库的提交历史中。
 
@@ -10,7 +10,7 @@
 
 ## 版本管理
 
-日常开发固定使用同一个项目目录。修改前运行 `git pull --ff-only`；完成修改和验证后运行 `git add -A`、`git commit -m "说明本次修改"`、`git push`。`main` 分支保留最新版本，历史提交可查看 V1.0。Visual Studio 缓存和编译产物由 `.gitignore` 排除。
+日常开发固定使用同一个名为 `Melody` 的项目目录。修改前运行 `git pull --ff-only`；完成修改和验证后运行 `git add -A`、`git commit -m "说明本次修改"`、`git push`。`main` 分支保留最新版本，历史提交可查看 V1.0。Visual Studio 缓存和编译产物由 `.gitignore` 排除。
 
 ## 操作说明
 - 本地音乐：完整音乐库。导入 MP3/WAV，跳过重复路径。搜索歌曲名、歌手、专辑。

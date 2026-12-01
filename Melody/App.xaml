@@ -13,6 +13,9 @@
             <SolidColorBrush x:Key="PanelBackground" Color="#20292F" />
             <SolidColorBrush x:Key="MutedText" Color="#A7B7BD" />
             <SolidColorBrush x:Key="AccentText" Color="#80CBC4" />
+            <SolidColorBrush x:Key="MainText" Color="#E3EFEE" />
+            <SolidColorBrush x:Key="SidebarBackground" Color="#1B2328" />
+            <SolidColorBrush x:Key="DividerBrush" Color="#344148" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

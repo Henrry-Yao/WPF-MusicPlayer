@@ -108,7 +108,7 @@ namespace Melody
                 Title = title, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 380, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
                 Background = (System.Windows.Media.Brush)FindResource("PanelBackground"),
-                Foreground = (System.Windows.Media.Brush)FindResource("AccentText"),
+                Foreground = (System.Windows.Media.Brush)FindResource("MainText"),
                 FontFamily = FontFamily, ShowInTaskbar = false
             };
             StackPanel panel = new StackPanel { Margin = new Thickness(20) };

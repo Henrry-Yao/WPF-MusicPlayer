@@ -4,8 +4,8 @@
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="Melody | 本地音乐播放器" Width="1240" Height="760"
         MinWidth="1000" MinHeight="600" WindowStartupLocation="CenterScreen"
-        TextElement.Foreground="#E3EFEE" TextElement.FontSize="14"
-        Background="{StaticResource AppBackground}" FontFamily="Microsoft YaHei UI"
+        TextElement.Foreground="{DynamicResource MainText}" TextElement.FontSize="14"
+        Background="{DynamicResource AppBackground}" FontFamily="Microsoft YaHei UI"
         Closed="Window_Closed">
     <Window.Resources>
         <Style x:Key="ControlButton" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
@@ -13,7 +13,7 @@
             <Setter Property="Padding" Value="8" />
             <Setter Property="Margin" Value="3,0" />
             <Setter Property="Height" Value="38" />
-            <Setter Property="Foreground" Value="#E3EFEE" />
+            <Setter Property="Foreground" Value="{DynamicResource MainText}" />
         </Style>
     </Window.Resources>
     <Grid>
@@ -25,17 +25,17 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="205"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="270"/>
             </Grid.ColumnDefinitions>
             <!-- 左侧导航区 -->
-            <Border Background="#1B2328" Padding="14,22">
+            <Border Background="{DynamicResource SidebarBackground}" Padding="14,22">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,34">
-                            <md:PackIcon Kind="MusicNote" Width="25" Height="25" Foreground="{StaticResource AccentText}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Melody." FontSize="23" FontWeight="Bold" Foreground="{StaticResource AccentText}" Margin="5,0,0,0"/>
+                            <md:PackIcon Kind="MusicNote" Width="25" Height="25" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Melody." FontSize="23" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Margin="5,0,0,0"/>
                         </StackPanel>
-                        <TextBlock Text="音乐库与歌单" Foreground="{StaticResource MutedText}" Margin="4,0,0,10"/>
+                        <TextBlock Text="音乐库与歌单" Foreground="{DynamicResource MutedText}" Margin="4,0,0,10"/>
                         <Button Style="{StaticResource MaterialDesignFlatButton}" Click="CreatePlaylist_Click" Content="＋ 新建歌单" HorizontalContentAlignment="Left"/>
                         <WrapPanel Margin="0,3,0,8">
                             <Button Style="{StaticResource MaterialDesignFlatButton}" Click="RenamePlaylist_Click" Content="重命名" Padding="6,0"/>
@@ -43,8 +43,9 @@
                         </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom">
-                        <TextBlock Text="MELODY" FontSize="11" Foreground="{StaticResource MutedText}"/>
-                        <TextBlock Text="离线 · 本地播放" FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,6,0,0"/>
+                        <Button x:Name="ThemeButton" Style="{StaticResource MaterialDesignFlatButton}" Click="Theme_Click" Content="切换浅色主题" Margin="0,0,0,8"/>
+                        <TextBlock Text="MELODY" FontSize="11" Foreground="{DynamicResource MutedText}"/>
+                        <TextBlock Text="离线 · 本地播放" FontSize="12" Foreground="{DynamicResource MutedText}" Margin="0,6,0,0"/>
                     </StackPanel>
                     <ListBox x:Name="NavigationList" SelectionChanged="Navigation_Changed" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                 </DockPanel>
@@ -64,7 +65,7 @@
                 </DockPanel>
                 <StackPanel Grid.Row="1" Margin="0,29,0,20">
                     <TextBlock x:Name="PageTitle" Text="本地音乐" FontSize="30" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="LibraryCount" Text="0 首歌曲" Foreground="{StaticResource MutedText}" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="LibraryCount" Text="0 首歌曲" Foreground="{DynamicResource MutedText}" Margin="0,7,0,0"/>
                 </StackPanel>
                 <WrapPanel Grid.Row="2" Margin="0,0,0,14">
                     <Button Click="PlaySelected_Click" Content="播放" Margin="0,0,8,4"/>
@@ -85,39 +86,63 @@
                         <DataGridTextColumn Header="格式" Binding="{Binding Format}" Width="56"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock Grid.Row="4" x:Name="StatusText" Text="导入 MP3 或 WAV 文件开始播放。" TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,12,0,0"/>
+                <TextBlock Grid.Row="4" x:Name="StatusText" Text="导入 MP3 或 WAV 文件开始播放。" TextWrapping="Wrap" Foreground="{DynamicResource MutedText}" Margin="0,12,0,0"/>
             </Grid>
             <!-- 右侧正在播放卡片 -->
-            <md:Card Grid.Column="2" Background="{StaticResource PanelBackground}" Margin="0,22,20,20" VerticalAlignment="Top">
-                <StackPanel Margin="18">
-                    <TextBlock Text="正在播放" FontSize="14" Foreground="{StaticResource MutedText}"/>
-                    <Border Background="#29464A" CornerRadius="9" Margin="0,18,0,20" Height="192">
-                        <Grid>
-                            <Ellipse Width="152" Height="152" Fill="#101C22"/>
-                            <Ellipse Width="124" Height="124" Stroke="#38565B" StrokeThickness="1"/>
-                            <Ellipse Width="104" Height="104" Stroke="#38565B" StrokeThickness="1"/>
-                            <Ellipse Width="84" Height="84" Stroke="#38565B" StrokeThickness="1"/>
-                            <Ellipse Width="48" Height="48" Fill="#80CBC4"/>
+            <md:Card Grid.Column="2" Background="{DynamicResource PanelBackground}" Margin="0,22,20,16">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="正在播放" FontSize="13" Foreground="{DynamicResource MutedText}"/>
+                    <Border Grid.Row="1" Background="#29464A" CornerRadius="9" Margin="0,9,0,9" Height="146">
+                        <!-- 唱片内部包含非对称标记，便于观察旋转；有封面时覆盖中心图案。 -->
+                        <Grid Width="136" Height="136" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><RotateTransform x:Name="RecordRotation" Angle="0"/></Grid.RenderTransform>
+                            <Ellipse Fill="#101C22"/>
+                            <Ellipse Width="119" Height="119" Stroke="#38565B" StrokeThickness="1"/>
+                            <Ellipse Width="100" Height="100" Stroke="#38565B" StrokeThickness="1"/>
+                            <Ellipse Width="82" Height="82" Stroke="#38565B" StrokeThickness="1"/>
+                            <Ellipse Width="46" Height="46" Fill="#80CBC4"/>
                             <Ellipse Width="9" Height="9" Fill="#263B3D"/>
+                            <Ellipse Width="6" Height="6" Fill="#80CBC4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,9,0,0"/>
+                            <Ellipse x:Name="CoverDisc" Width="94" Height="94" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
-                    <TextBlock x:Name="NowTitle" Text="尚未播放" TextWrapping="Wrap" FontSize="19" FontWeight="SemiBold" TextAlignment="Center"/>
-                    <TextBlock x:Name="NowFormat" Text="本地音乐" Foreground="{StaticResource MutedText}" TextAlignment="Center" Margin="0,8,0,0"/>
-                    <Button x:Name="NowFavoriteButton" Style="{StaticResource MaterialDesignFlatButton}" Content="收藏当前歌曲" Click="NowFavorite_Click" Margin="0,8,0,0"/>
-                    <Separator Margin="0,12"/>
-                    <TextBlock x:Name="PlayStateText" Text="等待导入" Foreground="{StaticResource AccentText}" TextAlignment="Center"/>
-                </StackPanel>
+                    <StackPanel Grid.Row="2">
+                        <TextBlock x:Name="NowTitle" Text="尚未播放" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" FontSize="17" FontWeight="SemiBold" TextAlignment="Center"/>
+                        <TextBlock x:Name="NowFormat" Text="本地音乐" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedText}" TextAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="NowFavoriteButton" Style="{StaticResource MaterialDesignFlatButton}" Content="收藏当前歌曲" Click="NowFavorite_Click" Padding="5,0"/>
+                        <TextBlock x:Name="PlayStateText" Text="等待导入" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" FontSize="11" Margin="5,0,0,0"/>
+                    </StackPanel>
+                    <Separator Grid.Row="4" Margin="0,4"/>
+                    <DockPanel Grid.Row="5" Margin="0,0,0,3">
+                        <Button x:Name="LyricsButton" DockPanel.Dock="Right" Style="{StaticResource MaterialDesignFlatButton}" Click="ChooseLyrics_Click" Content="载入 LRC" Padding="5,0" IsEnabled="False"/>
+                        <TextBlock Text="同步歌词" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <Grid Grid.Row="6" ClipToBounds="True">
+                        <ScrollViewer x:Name="LyricsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="LyricsPanel" Margin="2,4,2,10"/>
+                        </ScrollViewer>
+                        <TextBlock x:Name="LyricsHint" Text="播放音乐后自动匹配同名 LRC 文件。" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="8"/>
+                    </Grid>
+                </Grid>
             </md:Card>
         </Grid>
         <!-- 底部播放控制区 -->
-        <Border Grid.Row="1" Background="#20292F" BorderBrush="#344148" BorderThickness="0,1,0,0" Padding="18,9">
+        <Border Grid.Row="1" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="18,9">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="190"/><ColumnDefinition Width="*"/><ColumnDefinition Width="180"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="BottomTitle" Text="未选择歌曲" FontSize="15" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-                    <TextBlock Text="MELODY PLAYER" FontSize="10" Foreground="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                    <TextBlock Text="MELODY PLAYER" FontSize="10" Foreground="{DynamicResource MutedText}" Margin="0,5,0,0"/>
                     <ComboBox x:Name="ModeBox" SelectedIndex="0" Width="130" HorizontalAlignment="Left" Margin="0,4,0,0">
                         <ComboBoxItem Content="顺序播放"/><ComboBoxItem Content="随机播放"/><ComboBoxItem Content="单曲循环"/>
                     </ComboBox>
@@ -131,13 +156,13 @@
                     </StackPanel>
                     <Grid Margin="8,8,8,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="49"/><ColumnDefinition Width="*"/><ColumnDefinition Width="49"/></Grid.ColumnDefinitions>
-                        <TextBlock x:Name="CurrentTime" Text="00:00" VerticalAlignment="Center" Foreground="{StaticResource MutedText}" FontSize="11"/>
+                        <TextBlock x:Name="CurrentTime" Text="00:00" VerticalAlignment="Center" Foreground="{DynamicResource MutedText}" FontSize="11"/>
                         <Slider Grid.Column="1" x:Name="ProgressSlider" Minimum="0" Maximum="1" Value="0" IsEnabled="False" IsMoveToPointEnabled="True" ValueChanged="Progress_Changed" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" x:Name="TotalTime" Text="00:00" VerticalAlignment="Center" TextAlignment="Right" Foreground="{StaticResource MutedText}" FontSize="11"/>
+                        <TextBlock Grid.Column="2" x:Name="TotalTime" Text="00:00" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource MutedText}" FontSize="11"/>
                     </Grid>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="15,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="VolumeText" Text="音量 65%" Foreground="{StaticResource MutedText}" FontSize="12"/>
+                    <TextBlock x:Name="VolumeText" Text="音量 65%" Foreground="{DynamicResource MutedText}" FontSize="12"/>
                     <DockPanel Margin="0,7,0,0">
                         <ToggleButton x:Name="MuteButton" DockPanel.Dock="Left" Width="36" Height="32" Checked="Mute_Changed" Unchecked="Mute_Changed" ToolTip="静音"><md:PackIcon Kind="VolumeHigh" Width="18" Height="18"/></ToggleButton>
                         <Slider x:Name="VolumeSlider" Minimum="0" Maximum="1" Value="0.65" ValueChanged="Volume_Changed" VerticalAlignment="Center" Margin="6,0,0,0"/>

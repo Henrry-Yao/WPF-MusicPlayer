@@ -36,6 +36,7 @@ namespace Melody
             timer.Tick += Timer_Tick;
             initialized = true;
             ApplyVolume();
+            InitializePresentation();
             timer.Start();
             string startupMessage = LoadLibrary();
             RefreshNavigation(AllPage);
@@ -125,6 +126,7 @@ namespace Melody
                 MusicPlayer.Close();
                 MusicPlayer.Source = null;
                 currentSong = song;
+                LoadTrackPresentation(song);
                 NowTitle.Text = song.Title;
                 NowFormat.Text = song.Artist + " · " + song.Format;
                 UpdateFavoriteButton();
@@ -160,6 +162,8 @@ namespace Melody
             }
             updatingProgress = false;
             PlayStateText.Text = isPlaying ? "正在播放" : "已暂停 / 停止";
+            UpdateRecordAnimation();
+            UpdateLyrics(MusicPlayer.Position);
             currentSong.LastPlayedUtc = DateTime.UtcNow;
             RefreshPage();
             SaveAndReport("已加载：" + currentSong.Title);
@@ -170,6 +174,7 @@ namespace Melody
             isPlaying = playing;
             PlayIcon.Kind = playing ? PackIconKind.Pause : PackIconKind.Play;
             PlayStateText.Text = state;
+            UpdateRecordAnimation();
         }
 
         private void PlayPause_Click(object sender, RoutedEventArgs e)
@@ -208,6 +213,7 @@ namespace Melody
             ProgressSlider.Value = 0;
             CurrentTime.Text = "00:00";
             updatingProgress = false;
+            UpdateLyrics(TimeSpan.Zero);
         }
 
         // 3. 上一首、下一首和播放模式。切歌按开始播放时的页面队列，而非搜索结果。
@@ -249,6 +255,7 @@ namespace Melody
             if (ModeBox.SelectedIndex == 2)
             {
                 MusicPlayer.Position = TimeSpan.Zero;
+                UpdateLyrics(TimeSpan.Zero);
                 MusicPlayer.Play();
                 SetPlaying(true, "正在播放");
                 return;
@@ -276,6 +283,7 @@ namespace Melody
                 TimeSpan position = MusicPlayer.Position;
                 ProgressSlider.Value = Math.Max(0, Math.Min(position.TotalSeconds, ProgressSlider.Maximum));
                 CurrentTime.Text = FormatTime(position);
+                UpdateLyrics(position);
             }
             finally { updatingProgress = false; }
         }
@@ -287,6 +295,7 @@ namespace Melody
             {
                 MusicPlayer.Position = TimeSpan.FromSeconds(e.NewValue);
                 CurrentTime.Text = FormatTime(MusicPlayer.Position);
+                UpdateLyrics(TimeSpan.FromSeconds(e.NewValue));
             }
             catch (Exception ex) { StatusText.Text = "此文件暂不支持进度跳转：" + ex.Message; }
         }
@@ -337,6 +346,7 @@ namespace Melody
             {
                 mediaReady = false;
                 currentSong = null;
+                ClearTrackPresentation();
                 MusicPlayer.Close();
                 MusicPlayer.Source = null;
                 SetPlaying(false, "等待播放");
@@ -355,6 +365,7 @@ namespace Melody
         private void Window_Closed(object sender, EventArgs e)
         {
             timer.Stop();
+            ClosePresentation();
             MusicPlayer.Close();
         }
     }

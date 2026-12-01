@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="Melody | 本地音乐播放器" Width="1120" Height="720"
-        MinWidth="900" MinHeight="550" WindowStartupLocation="CenterScreen"
+        Title="Melody | 本地音乐播放器" Width="1240" Height="760"
+        MinWidth="1000" MinHeight="600" WindowStartupLocation="CenterScreen"
         TextElement.Foreground="#E3EFEE" TextElement.FontSize="14"
         Background="{StaticResource AppBackground}" FontFamily="Microsoft YaHei UI"
         Closed="Window_Closed">
@@ -23,32 +23,30 @@
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="174"/>
+                <ColumnDefinition Width="205"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="250"/>
             </Grid.ColumnDefinitions>
             <!-- 左侧导航区 -->
-            <Border Background="#1B2328" Padding="18,22">
+            <Border Background="#1B2328" Padding="14,22">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,34">
                             <md:PackIcon Kind="MusicNote" Width="25" Height="25" Foreground="{StaticResource AccentText}" VerticalAlignment="Center"/>
                             <TextBlock Text="Melody." FontSize="23" FontWeight="Bold" Foreground="{StaticResource AccentText}" Margin="5,0,0,0"/>
                         </StackPanel>
-                        <TextBlock Text="音乐库" Foreground="{StaticResource MutedText}" Margin="4,0,0,12"/>
-                        <Border Background="#304644" CornerRadius="7" Padding="11">
-                            <StackPanel Orientation="Horizontal">
-                                <md:PackIcon Kind="MusicNote" Foreground="{StaticResource AccentText}" VerticalAlignment="Center"/>
-                                <TextBlock Text="本地音乐" Margin="10,0,0,0" Foreground="{StaticResource AccentText}"/>
-                            </StackPanel>
-                        </Border>
-                        <Button Style="{StaticResource MaterialDesignFlatButton}" Click="Import_Click" Margin="0,13,0,0" HorizontalContentAlignment="Left" Content="＋ 导入音乐"/>
+                        <TextBlock Text="音乐库与歌单" Foreground="{StaticResource MutedText}" Margin="4,0,0,10"/>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}" Click="CreatePlaylist_Click" Content="＋ 新建歌单" HorizontalContentAlignment="Left"/>
+                        <WrapPanel Margin="0,3,0,8">
+                            <Button Style="{StaticResource MaterialDesignFlatButton}" Click="RenamePlaylist_Click" Content="重命名" Padding="6,0"/>
+                            <Button Style="{StaticResource MaterialDesignFlatButton}" Click="DeletePlaylist_Click" Content="删除歌单" Padding="6,0"/>
+                        </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom">
-                        <TextBlock Text="MELODY / V1.0" FontSize="11" Foreground="{StaticResource MutedText}"/>
+                        <TextBlock Text="MELODY / V2.0" FontSize="11" Foreground="{StaticResource MutedText}"/>
                         <TextBlock Text="离线 · 本地播放" FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,6,0,0"/>
                     </StackPanel>
-                    <Border/>
+                    <ListBox x:Name="NavigationList" SelectionChanged="Navigation_Changed" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                 </DockPanel>
             </Border>
             <!-- 中央歌曲列表 -->
@@ -62,24 +60,29 @@
                 </Grid.RowDefinitions>
                 <DockPanel LastChildFill="True">
                     <Button DockPanel.Dock="Right" Content="＋ 导入音乐" Click="Import_Click" Margin="12,0,0,0"/>
-                    <TextBox x:Name="SearchBox" md:HintAssist.Hint="搜索歌曲名称" TextChanged="Search_Changed" VerticalAlignment="Center"/>
+                    <TextBox x:Name="SearchBox" md:HintAssist.Hint="搜索歌曲、歌手或专辑" TextChanged="Search_Changed" VerticalAlignment="Center"/>
                 </DockPanel>
                 <StackPanel Grid.Row="1" Margin="0,29,0,20">
-                    <TextBlock Text="本地音乐" FontSize="30" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="PageTitle" Text="本地音乐" FontSize="30" FontWeight="SemiBold"/>
                     <TextBlock x:Name="LibraryCount" Text="0 首歌曲" Foreground="{StaticResource MutedText}" Margin="0,7,0,0"/>
                 </StackPanel>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,14">
-                    <Button Click="PlaySelected_Click" Content="播放选中 / 全部" Margin="0,0,8,0"/>
-                    <Button Style="{StaticResource MaterialDesignFlatButton}" Content="移除选中" Click="Remove_Click"/>
-                </StackPanel>
+                <WrapPanel Grid.Row="2" Margin="0,0,0,14">
+                    <Button Click="PlaySelected_Click" Content="播放" Margin="0,0,8,4"/>
+                    <Button Style="{StaticResource MaterialDesignFlatButton}" Content="收藏 / 取消" Click="Favorite_Click" Margin="0,0,4,4"/>
+                    <Button Style="{StaticResource MaterialDesignFlatButton}" Content="加入歌单" Click="AddToPlaylist_Click" Margin="0,0,4,4"/>
+                    <Button Style="{StaticResource MaterialDesignFlatButton}" x:Name="RemoveButton" Content="移除选中" Click="Remove_Click" Margin="0,0,0,4"/>
+                </WrapPanel>
                 <DataGrid Grid.Row="3" x:Name="SongGrid" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
                           SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
                           MouseDoubleClick="SongGrid_DoubleClick" RowHeight="44" GridLinesVisibility="None">
                     <DataGrid.Columns>
+                        <DataGridTextColumn Header="♥" Binding="{Binding FavoriteText}" Width="38"/>
                         <DataGridTextColumn Header="歌曲名称" Binding="{Binding Title}" Width="2*"/>
-                        <DataGridTextColumn Header="格式" Binding="{Binding Format}" Width="65"/>
-                        <DataGridTextColumn Header="所在文件夹" Binding="{Binding Folder}" Width="*"/>
+                        <DataGridTextColumn Header="歌手" Binding="{Binding Artist}" Width="*"/>
+                        <DataGridTextColumn Header="专辑" Binding="{Binding Album}" Width="*"/>
+                        <DataGridTextColumn Header="时长" Binding="{Binding DurationText}" Width="65"/>
+                        <DataGridTextColumn Header="格式" Binding="{Binding Format}" Width="56"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Grid.Row="4" x:Name="StatusText" Text="导入 MP3 或 WAV 文件开始播放。" TextWrapping="Wrap" Foreground="{StaticResource MutedText}" Margin="0,12,0,0"/>
@@ -100,7 +103,8 @@
                     </Border>
                     <TextBlock x:Name="NowTitle" Text="尚未播放" TextWrapping="Wrap" FontSize="19" FontWeight="SemiBold" TextAlignment="Center"/>
                     <TextBlock x:Name="NowFormat" Text="本地音乐" Foreground="{StaticResource MutedText}" TextAlignment="Center" Margin="0,8,0,0"/>
-                    <Separator Margin="0,20"/>
+                    <Button x:Name="NowFavoriteButton" Style="{StaticResource MaterialDesignFlatButton}" Content="收藏当前歌曲" Click="NowFavorite_Click" Margin="0,8,0,0"/>
+                    <Separator Margin="0,12"/>
                     <TextBlock x:Name="PlayStateText" Text="等待导入" Foreground="{StaticResource AccentText}" TextAlignment="Center"/>
                 </StackPanel>
             </md:Card>

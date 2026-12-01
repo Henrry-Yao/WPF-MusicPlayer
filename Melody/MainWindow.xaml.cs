@@ -37,6 +37,9 @@ namespace Melody
             initialized = true;
             ApplyVolume();
             timer.Start();
+            string startupMessage = LoadLibrary();
+            RefreshNavigation(AllPage);
+            StatusText.Text = startupMessage;
         }
 
         // 1. 导入音乐：多选本地文件，避免重复路径。
@@ -60,15 +63,19 @@ namespace Melody
                 songs.Add(new Song(path));
                 added++;
             }
-            UpdateCount();
-            StatusText.Text = "已导入 " + added + " 首歌曲；重复或不支持的文件已跳过。";
+            SearchBox.Clear();
+            RefreshNavigation(AllPage);
+            SaveAndReport("已导入 " + added + " 首歌曲；重复或不支持的文件已跳过。");
         }
 
         private bool FilterSong(object item)
         {
             Song song = item as Song;
             string keyword = SearchBox.Text.Trim();
-            return song != null && song.Title.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
+            return song != null && InActivePage(song) &&
+                (song.Title.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 song.Artist.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 song.Album.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private void Search_Changed(object sender, TextChangedEventArgs e)
@@ -80,7 +87,7 @@ namespace Melody
 
         private void UpdateCount()
         {
-            LibraryCount.Text = songs.Count + " 首歌曲 · 显示 " + songView.Cast<Song>().Count() + " 首";
+            LibraryCount.Text = songs.Count(InActivePage) + " 首歌曲 · 显示 " + songView.Cast<Song>().Count() + " 首";
         }
 
         private Song SelectedOrFirstVisible()
@@ -92,7 +99,7 @@ namespace Melody
         {
             Song song = SelectedOrFirstVisible();
             if (song == null) { StatusText.Text = "当前列表没有可播放的歌曲。"; return; }
-            LoadAndPlay(song);
+            StartFromPage(song);
         }
 
         private void SongGrid_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -101,7 +108,7 @@ namespace Melody
             // 仅双击数据行时播放，避免双击表头等区域触发。
             if (source == null || ItemsControl.ContainerFromElement(SongGrid, source) == null) return;
             Song song = SongGrid.SelectedItem as Song;
-            if (song != null) LoadAndPlay(song);
+            if (song != null) StartFromPage(song);
         }
 
         // 2. 加载歌曲。MediaOpened 事件发生后，才允许拖动进度条。
@@ -119,7 +126,8 @@ namespace Melody
                 MusicPlayer.Source = null;
                 currentSong = song;
                 NowTitle.Text = song.Title;
-                NowFormat.Text = song.Format + " · 本地文件";
+                NowFormat.Text = song.Artist + " · " + song.Format;
+                UpdateFavoriteButton();
                 BottomTitle.Text = song.Title;
                 SongGrid.SelectedItem = song;
                 ResetProgress();
@@ -152,7 +160,9 @@ namespace Melody
             }
             updatingProgress = false;
             PlayStateText.Text = isPlaying ? "正在播放" : "已暂停 / 停止";
-            StatusText.Text = "已加载：" + currentSong.Title;
+            currentSong.LastPlayedUtc = DateTime.UtcNow;
+            RefreshPage();
+            SaveAndReport("已加载：" + currentSong.Title);
         }
 
         private void SetPlaying(bool playing, string state)
@@ -200,37 +210,37 @@ namespace Melody
             updatingProgress = false;
         }
 
-        // 3. 上一首、下一首和播放模式。切歌按完整音乐库顺序，而非搜索结果。
+        // 3. 上一首、下一首和播放模式。切歌按开始播放时的页面队列，而非搜索结果。
         private void Previous_Click(object sender, RoutedEventArgs e) { ChangeSong(-1, false); }
         private void Next_Click(object sender, RoutedEventArgs e) { ChangeSong(1, false); }
 
         private void ChangeSong(int direction, bool automatic)
         {
-            if (songs.Count == 0) { StatusText.Text = "请先导入音乐。"; return; }
-            int index = songs.IndexOf(currentSong);
-            if (index < 0) { LoadAndPlay(songs[0]); return; }
+            if (playQueue.Count == 0) { PlaySelected_Click(this, new RoutedEventArgs()); return; }
+            int index = playQueue.IndexOf(currentSong);
+            if (index < 0) { LoadAndPlay(playQueue[0]); return; }
 
             int next;
             if (automatic && ModeBox.SelectedIndex == 2)
             {
                 next = index; // 单曲循环只影响自动切歌，手动切歌仍然有效。
             }
-            else if (ModeBox.SelectedIndex == 1 && songs.Count > 1)
+            else if (ModeBox.SelectedIndex == 1 && playQueue.Count > 1)
             {
-                next = (index + random.Next(1, songs.Count)) % songs.Count;
+                next = (index + random.Next(1, playQueue.Count)) % playQueue.Count;
             }
             else
             {
-                next = (index + direction + songs.Count) % songs.Count;
+                next = (index + direction + playQueue.Count) % playQueue.Count;
             }
-            LoadAndPlay(songs[next]);
+            LoadAndPlay(playQueue[next]);
         }
 
         private void Player_Ended(object sender, RoutedEventArgs e)
         {
             if (!isPlaying || currentSong == null) return;
             // 顺序播放到列表末尾时停止；手动下一首可以回到第一首。
-            if (ModeBox.SelectedIndex == 0 && songs.IndexOf(currentSong) == songs.Count - 1)
+            if (ModeBox.SelectedIndex == 0 && playQueue.IndexOf(currentSong) == playQueue.Count - 1)
             {
                 Stop_Click(sender, e);
                 StatusText.Text = "顺序播放已结束。";
@@ -312,6 +322,17 @@ namespace Melody
         {
             Song selected = SongGrid.SelectedItem as Song;
             if (selected == null) { StatusText.Text = "请先选中要移除的歌曲。"; return; }
+            if (ActivePlaylist != null)
+            {
+                ActivePlaylist.Songs.Remove(selected);
+                RefreshPage(); SaveAndReport("已移出歌单：" + selected.Title); return;
+            }
+            if (ActivePage == FavoritesPage) { ToggleFavorite(selected); return; }
+            if (ActivePage == RecentPage)
+            {
+                selected.LastPlayedUtc = default(DateTime);
+                RefreshPage(); SaveAndReport("已移除播放记录：" + selected.Title); return;
+            }
             if (selected == currentSong)
             {
                 mediaReady = false;
@@ -324,9 +345,11 @@ namespace Melody
                 NowFormat.Text = "本地音乐";
                 BottomTitle.Text = "未选择歌曲";
             }
+            foreach (Playlist p in playlists) p.Songs.Remove(selected);
+            playQueue.Remove(selected);
             songs.Remove(selected);
-            UpdateCount();
-            StatusText.Text = "已从列表移除：" + selected.Title + "（未删除原文件）";
+            RefreshPage();
+            SaveAndReport("已从音乐库移除：" + selected.Title + "（未删除原文件）");
         }
 
         private void Window_Closed(object sender, EventArgs e)

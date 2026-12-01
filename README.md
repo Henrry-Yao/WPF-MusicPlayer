@@ -1,14 +1,16 @@
 # Melody — 本地音乐播放器
 
+当前版本为 V4.0：界面、收藏显示与播放快捷操作已更新。详见 [V4 功能与验收说明](README_V4.md)；下文保留 V3 的功能说明。
+
 ## 环境与启动
 - Visual Studio 2019，.NET 桌面开发工作负载，.NET Framework 4.7.2 开发包。
 - C# 7.3，WPF，MaterialDesignThemes 4.9.0，TagLibSharp 2.3.0（与 V2 相同）。
 - 在当前 Git 仓库目录打开 `Melody.sln`，还原 NuGet 包，Ctrl+Shift+B 编译，F5 运行。后续版本继续在这个目录更新。
-- 建议先关闭 V2 程序，并备份 `%LOCALAPPDATA%\Melody\library.xml`。V3 继续读取该文件，不迁移格式；若 V2 曾导入旧测试文件，请另外导入本压缩包 TestAudio 中的文件。
+- 更新前关闭正在运行的 Melody；建议备份 `%LOCALAPPDATA%\Melody\library.xml` 和 `theme.txt`。V4 沿用原数据格式。
 
 ## 版本管理
 
-日常开发固定使用同一个名为 `Melody` 的项目目录。修改前运行 `git pull --ff-only`；完成修改和验证后运行 `git add -A`、`git commit -m "说明本次修改"`、`git push`。`main` 分支保留最新版本，历史标签可查看 V1.0、V2.0 和 V3.0。Visual Studio 缓存和编译产物由 `.gitignore` 排除。
+日常开发固定使用同一个名为 `Melody` 的项目目录。修改前运行 `git pull --ff-only`；完成修改和验证后运行 `git add -A`、`git commit -m "说明本次修改"`、`git push`。`main` 分支保留最新版本，历史标签可查看 V1.0、V2.0、V3.0 和 V4.0。Visual Studio 缓存和编译产物由 `.gitignore` 排除。
 
 ## V3 新功能
 1. LRC：自动匹配当前音频旁同名 `.lrc`，也可点击「载入 LRC」手动读取；支持 UTF-8/BOM、常见 GB18030、UTF-16 BOM，多时间标签、时间偏移、同时间歌词合并。根据现有 250ms 定时器更新、跳转立即更新。手动选择仅当前加载有效，若希望下次自动匹配请将 LRC 改为同名并放在歌曲旁。
@@ -34,5 +36,5 @@
 - Models/LrcLyrics.cs：解析 LRC 时间标签、合并/排序、二分查找当前行。
 - App.xaml：Material Design 基础主题与可动态替换的颜色资源。
 
-## 验证范围与限制
+## V3 验证记录与限制
 已做 XML 解析、26 处事件引用、29 个命名控件唯一性、项目文件引用、动态资源键、V2 音乐库代码及 NuGet 版本差异核查，已用 ffprobe 验证 MP3 音频及嵌入 JPEG 流。已在 Windows 使用 Visual Studio 2022 MSBuild 完成 NuGet 还原和 Release 编译；尚未启动程序或手工验收播放、歌词、封面与主题功能，请以本机验收结果为准。当前以本地 MP3/WAV、行级歌词为目标，不支持在线下载歌词、逐字卡拉 OK、联网同步或实时频谱；手动歌词路径不持久化。

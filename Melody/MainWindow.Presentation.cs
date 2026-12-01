@@ -92,6 +92,8 @@ namespace Melody
                                 bitmap.Freeze();
                                 CoverDisc.Fill = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
                                 CoverDisc.Visibility = Visibility.Visible;
+                                BottomCover.Fill = CoverDisc.Fill;
+                                BottomCover.Visibility = Visibility.Visible;
                             }
                         }
                     }
@@ -107,6 +109,8 @@ namespace Melody
         {
             ResetRecord();
             CoverDisc.Fill = null;
+            BottomCover.Fill = null;
+            BottomCover.Visibility = Visibility.Collapsed;
             CoverDisc.Visibility = Visibility.Collapsed;
             LyricsButton.IsEnabled = false;
             ClearLyrics("播放音乐后自动匹配同名 LRC 文件。");
@@ -192,13 +196,20 @@ namespace Melody
             ITheme theme = helper.GetTheme();
             theme.SetBaseTheme(light ? MaterialDesignThemes.Wpf.Theme.Light : MaterialDesignThemes.Wpf.Theme.Dark);
             helper.SetTheme(theme);
-            SetBrush("AppBackground", light ? "#F2F6F5" : "#14191E");
-            SetBrush("PanelBackground", light ? "#FFFFFF" : "#20292F");
-            SetBrush("SidebarBackground", light ? "#E4EFED" : "#1B2328");
-            SetBrush("MainText", light ? "#203331" : "#E3EFEE");
-            SetBrush("MutedText", light ? "#536C69" : "#A7B7BD");
-            SetBrush("AccentText", light ? "#00695C" : "#80CBC4");
-            SetBrush("DividerBrush", light ? "#CCDAD7" : "#344148");
+            SetBrush("AppBackground", light ? "#F5F7F7" : "#151719");
+            SetBrush("PanelBackground", light ? "#FFFFFF" : "#202326");
+            SetBrush("MutedText", light ? "#536361" : "#A2AAAE");
+            SetBrush("AccentText", light ? "#00695C" : "#82D6BF");
+            SetBrush("MainText", light ? "#203331" : "#F0F3F4");
+            SetBrush("SidebarBackground", light ? "#E8EFED" : "#1D2023");
+            SetBrush("DividerBrush", light ? "#CCDAD7" : "#363D40");
+            SetBrush("SearchBackground", light ? "#E5EBE9" : "#272C2F");
+            SetBrush("SelectedBackground", light ? "#D0E9E1" : "#30463F");
+            SetBrush("HoverBackground", light ? "#E3EDE9" : "#292F32");
+            SetBrush("StripeBackground", light ? "#F0F4F2" : "#1B1F21");
+            SetBrush("AccentButton", light ? "#00796B" : "#82D6BF");
+            SetBrush("AccentButtonText", light ? "#FFFFFF" : "#13352C");
+            SetBrush("PlayerBackground", light ? "#E8EFED" : "#24282B");
             lightTheme = light;
             ThemeButton.Content = light ? "切换深色主题" : "切换浅色主题";
         }

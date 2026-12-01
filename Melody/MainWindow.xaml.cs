@@ -103,9 +103,32 @@ namespace Melody
             StartFromPage(song);
         }
 
+        // 快捷按钮沿用原页面队列逻辑，不改变搜索与切歌规则。
+        private void PlayAll_Click(object sender, RoutedEventArgs e) { StartPageQuick(false); }
+        private void ShufflePage_Click(object sender, RoutedEventArgs e) { StartPageQuick(true); }
+        private void StartPageQuick(bool shuffle)
+        {
+            var scope = songs.Where(InActivePage);
+            if (ActivePage == RecentPage) scope = scope.OrderByDescending(s => s.LastPlayedUtc);
+            var available = scope.Where(s => File.Exists(s.FilePath)).ToList();
+            if (available.Count == 0) { StatusText.Text = "当前页面没有可播放的本地文件。"; return; }
+            ModeBox.SelectedIndex = shuffle ? 1 : 0;
+            StartFromPage(available[shuffle ? random.Next(available.Count) : 0]);
+        }
+
         private void SongGrid_DoubleClick(object sender, MouseButtonEventArgs e)
         {
             DependencyObject source = e.OriginalSource as DependencyObject;
+            // 收藏按钮与双击播放是两个独立操作。
+            for (DependencyObject node = source; node != null; )
+            {
+                if (node is System.Windows.Controls.Primitives.ButtonBase) return;
+                if (node == SongGrid) break;
+                if (node is System.Windows.Media.Visual || node is System.Windows.Media.Media3D.Visual3D)
+                    node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+                else if (node is FrameworkContentElement) node = ((FrameworkContentElement)node).Parent;
+                else break;
+            }
             // 仅双击数据行时播放，避免双击表头等区域触发。
             if (source == null || ItemsControl.ContainerFromElement(SongGrid, source) == null) return;
             Song song = SongGrid.SelectedItem as Song;
@@ -125,12 +148,15 @@ namespace Melody
                 mediaReady = false;
                 MusicPlayer.Close();
                 MusicPlayer.Source = null;
+                if (currentSong != null) currentSong.IsCurrent = false;
                 currentSong = song;
+                currentSong.IsCurrent = true;
                 LoadTrackPresentation(song);
                 NowTitle.Text = song.Title;
                 NowFormat.Text = song.Artist + " · " + song.Format;
                 UpdateFavoriteButton();
                 BottomTitle.Text = song.Title;
+                BottomArtist.Text = song.Artist;
                 SongGrid.SelectedItem = song;
                 ResetProgress();
                 SetPlaying(false, "正在加载");
@@ -345,6 +371,7 @@ namespace Melody
             if (selected == currentSong)
             {
                 mediaReady = false;
+                currentSong.IsCurrent = false;
                 currentSong = null;
                 ClearTrackPresentation();
                 MusicPlayer.Close();
@@ -354,6 +381,7 @@ namespace Melody
                 NowTitle.Text = "尚未播放";
                 NowFormat.Text = "本地音乐";
                 BottomTitle.Text = "未选择歌曲";
+                BottomArtist.Text = "本地音乐";
             }
             foreach (Playlist p in playlists) p.Songs.Remove(selected);
             playQueue.Remove(selected);

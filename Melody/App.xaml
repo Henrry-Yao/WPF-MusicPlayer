@@ -9,13 +9,20 @@
                 <md:BundledTheme BaseTheme="Dark" PrimaryColor="Teal" SecondaryColor="Teal" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Defaults.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <SolidColorBrush x:Key="AppBackground" Color="#14191E" />
-            <SolidColorBrush x:Key="PanelBackground" Color="#20292F" />
-            <SolidColorBrush x:Key="MutedText" Color="#A7B7BD" />
-            <SolidColorBrush x:Key="AccentText" Color="#80CBC4" />
-            <SolidColorBrush x:Key="MainText" Color="#E3EFEE" />
-            <SolidColorBrush x:Key="SidebarBackground" Color="#1B2328" />
-            <SolidColorBrush x:Key="DividerBrush" Color="#344148" />
+            <SolidColorBrush x:Key="AppBackground" Color="#151719" />
+            <SolidColorBrush x:Key="PanelBackground" Color="#202326" />
+            <SolidColorBrush x:Key="MutedText" Color="#A2AAAE" />
+            <SolidColorBrush x:Key="AccentText" Color="#82D6BF" />
+            <SolidColorBrush x:Key="MainText" Color="#F0F3F4" />
+            <SolidColorBrush x:Key="SidebarBackground" Color="#1D2023" />
+            <SolidColorBrush x:Key="DividerBrush" Color="#363D40" />
+            <SolidColorBrush x:Key="SearchBackground" Color="#272C2F" />
+            <SolidColorBrush x:Key="SelectedBackground" Color="#30463F" />
+            <SolidColorBrush x:Key="HoverBackground" Color="#292F32" />
+            <SolidColorBrush x:Key="StripeBackground" Color="#1B1F21" />
+            <SolidColorBrush x:Key="AccentButton" Color="#82D6BF" />
+            <SolidColorBrush x:Key="AccentButtonText" Color="#13352C" />
+            <SolidColorBrush x:Key="PlayerBackground" Color="#24282B" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

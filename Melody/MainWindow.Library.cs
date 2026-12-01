@@ -1,4 +1,5 @@
 ﻿using Melody.Models;
+using MaterialDesignThemes.Wpf;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -32,8 +33,10 @@ namespace Melody
             rebuildingNavigation = true;
             NavigationList.Items.Clear();
             NavigationList.Items.Add(AllPage);
-            NavigationList.Items.Add(FavoritesPage);
             NavigationList.Items.Add(RecentPage);
+            NavigationList.Items.Add(FavoritesPage);
+            NavigationList.Items.Add(new ListBoxItem { Content = "我的歌单", IsEnabled = false,
+                Focusable = false, ContentTemplate = (DataTemplate)FindResource("NavHeaderTemplate") });
             foreach (Playlist p in playlists) NavigationList.Items.Add(p.Name);
             NavigationList.SelectedItem = NavigationList.Items.Contains(page) ? page : AllPage;
             rebuildingNavigation = false;
@@ -87,7 +90,10 @@ namespace Melody
         private void UpdateFavoriteButton()
         {
             NowFavoriteButton.IsEnabled = currentSong != null;
-            NowFavoriteButton.Content = currentSong != null && currentSong.IsFavorite ? "♥ 取消收藏" : "♡ 收藏当前歌曲";
+            BottomFavoriteButton.IsEnabled = currentSong != null;
+            bool favorite = currentSong != null && currentSong.IsFavorite;
+            NowFavoriteIcon.Kind = BottomFavoriteIcon.Kind = favorite ? PackIconKind.Heart : PackIconKind.HeartOutline;
+            NowFavoriteButton.ToolTip = BottomFavoriteButton.ToolTip = favorite ? "取消收藏" : "收藏当前歌曲";
         }
 
         private void ToggleFavorite(Song song)
@@ -98,6 +104,12 @@ namespace Melody
             SaveAndReport(song.IsFavorite ? "已收藏：" + song.Title : "已取消收藏：" + song.Title);
         }
         private void Favorite_Click(object sender, RoutedEventArgs e) { ToggleFavorite(SongGrid.SelectedItem as Song); }
+        private void RowFavorite_Click(object sender, RoutedEventArgs e)
+        {
+            Button button = sender as Button;
+            if (button != null) ToggleFavorite(button.DataContext as Song);
+            e.Handled = true;
+        }
         private void NowFavorite_Click(object sender, RoutedEventArgs e) { ToggleFavorite(currentSong); }
 
         // 简单的 WPF 模态窗口：复用 TextBox / ComboBox / Button，不引入复杂框架。

@@ -21,6 +21,8 @@ namespace Melody
         private List<Song> playQueue = new List<Song>();
         private bool rebuildingNavigation;
         private bool storageBlocked;
+        private string loadedLibraryHash;
+        private string loadedLibraryVersion = "3";
         private readonly string libraryFile = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Melody", "library.xml");
@@ -63,8 +65,7 @@ namespace Melody
             if (songView == null) return;
             Song selected = SongGrid.SelectedItem as Song;
             PageTitle.Text = ActivePage;
-            RemoveButton.Content = ActivePlaylist != null ? "移出歌单" :
-                ActivePage == FavoritesPage ? "取消收藏" : ActivePage == RecentPage ? "移除记录" : "移除选中";
+            UpdateLibraryActions();
             using (songView.DeferRefresh())
             {
                 songView.SortDescriptions.Clear();
@@ -94,6 +95,7 @@ namespace Melody
             bool favorite = currentSong != null && currentSong.IsFavorite;
             NowFavoriteIcon.Kind = BottomFavoriteIcon.Kind = favorite ? PackIconKind.Heart : PackIconKind.HeartOutline;
             NowFavoriteButton.ToolTip = BottomFavoriteButton.ToolTip = favorite ? "取消收藏" : "收藏当前歌曲";
+            CoverButton.IsEnabled = currentSong != null;
         }
 
         private void ToggleFavorite(Song song)
@@ -186,7 +188,8 @@ namespace Melody
             Playlist target = playlists.FirstOrDefault(p => p.Name == name);
             if (target == null) return;
             if (target.Songs.Contains(song)) { StatusText.Text = "该歌曲已在此歌单中。"; return; }
-            target.Songs.Add(song); RefreshPage(); SaveAndReport("已加入歌单：" + name);
+            string error = AddSongsToPlaylist(target, new[] { song });
+            if (error != null) StatusText.Text = error;
         }
 
         private void SaveAndReport(string message)
@@ -199,14 +202,17 @@ namespace Melody
         private string SaveLibrary()
         {
             if (storageBlocked) return "原数据读取失败，为保护原文件，本次运行已禁用保存。";
-            string temp = libraryFile + ".tmp";
+            string temp = libraryFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(libraryFile));
+                if (LibraryHash() != loadedLibraryHash) return "音乐库已被另一个窗口修改，请关闭本窗口并重新打开后再保存。";
                 XElement songNodes = new XElement("Songs");
                 foreach (Song song in songs)
                 {
                     songNodes.Add(new XElement("Song", new XAttribute("path", song.FilePath),
+                        new XAttribute("id", song.Id), new XAttribute("lyricsAsset", song.LyricsAsset),
+                        new XAttribute("coverAsset", song.CoverAsset), new XAttribute("customCover", song.CoverIsCustom),
                         new XAttribute("favorite", song.IsFavorite),
                         new XAttribute("lastPlayedUtc", song.LastPlayedUtc.ToString("o", System.Globalization.CultureInfo.InvariantCulture))));
                 }
@@ -217,10 +223,18 @@ namespace Melody
                     foreach (Song song in playlist.Songs) node.Add(new XElement("Track", new XAttribute("path", song.FilePath)));
                     playlistNodes.Add(node);
                 }
-                XDocument doc = new XDocument(new XElement("MelodyLibrary", new XAttribute("version", 2), songNodes, playlistNodes));
+                XDocument doc = new XDocument(new XElement("MelodyLibrary", new XAttribute("version", 3), songNodes, playlistNodes, CreatePlaybackState()));
                 doc.Save(temp);
+                if (LibraryHash() != loadedLibraryHash) return "音乐库在保存期间发生变化，本次未覆盖，请重新打开播放器。";
+                if (loadedLibraryVersion == "2" && File.Exists(libraryFile))
+                {
+                    string backup = Path.Combine(Path.GetDirectoryName(libraryFile), "library.v2-backup.xml");
+                    if (!File.Exists(backup)) File.Copy(libraryFile, backup);
+                }
                 if (File.Exists(libraryFile)) File.Replace(temp, libraryFile, null);
                 else File.Move(temp, libraryFile);
+                loadedLibraryHash = LibraryHash();
+                loadedLibraryVersion = "3";
                 return null;
             }
             catch (Exception ex) { return "保存失败：" + ex.Message; }
@@ -232,10 +246,15 @@ namespace Melody
             if (!File.Exists(libraryFile)) return "导入 MP3 或 WAV 文件开始播放。";
             try
             {
-                XDocument doc = XDocument.Load(libraryFile);
+                byte[] snapshot = File.ReadAllBytes(libraryFile);
+                XDocument doc;
+                using (var stream = new MemoryStream(snapshot)) doc = XDocument.Load(stream);
+                using (var hash = System.Security.Cryptography.SHA256.Create()) loadedLibraryHash = Convert.ToBase64String(hash.ComputeHash(snapshot));
                 XElement root = doc.Root;
-                if (root == null || root.Name != "MelodyLibrary" || (string)root.Attribute("version") != "2" || root.Element("Songs") == null || root.Element("Playlists") == null)
+                if (root == null || root.Name != "MelodyLibrary" || ((string)root.Attribute("version") != "2" && (string)root.Attribute("version") != "3") || root.Element("Songs") == null || root.Element("Playlists") == null)
                     throw new InvalidDataException("音乐库格式不正确。");
+                loadedLibraryVersion = (string)root.Attribute("version");
+                var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var byPath = new Dictionary<string, Song>(StringComparer.OrdinalIgnoreCase);
                 foreach (XElement node in root.Element("Songs").Elements("Song"))
                 {
@@ -244,6 +263,12 @@ namespace Melody
                     string ext = Path.GetExtension(path).ToLowerInvariant();
                     if (ext != ".mp3" && ext != ".wav") continue;
                     Song song = new Song(path); // 文件已移动时仍保留条目，便于手动移除。
+                    Guid id;
+                    if (Guid.TryParse((string)node.Attribute("id"), out id) && ids.Add(id.ToString("N"))) song.Id = id.ToString("N");
+                    else ids.Add(song.Id);
+                    song.LyricsAsset = (string)node.Attribute("lyricsAsset") ?? "";
+                    song.CoverAsset = (string)node.Attribute("coverAsset") ?? "";
+                    bool custom; bool.TryParse((string)node.Attribute("customCover"), out custom); song.CoverIsCustom = custom;
                     bool favorite; DateTime last;
                     bool.TryParse((string)node.Attribute("favorite"), out favorite);
                     if (!DateTime.TryParse((string)node.Attribute("lastPlayedUtc"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out last)) last = default(DateTime);
@@ -262,6 +287,7 @@ namespace Melody
                     }
                     playlists.Add(p);
                 }
+                ReadPlaybackState(root.Element("Playback"));
                 return "已恢复 " + songs.Count + " 首音乐、" + playlists.Count + " 个歌单。";
             }
             catch (Exception ex)
@@ -269,6 +295,13 @@ namespace Melody
                 songs.Clear(); playlists.Clear(); storageBlocked = true;
                 return "读取音乐库失败，原 XML 保留且本次运行不保存。" + ex.Message;
             }
+        }
+
+        private string LibraryHash()
+        {
+            if (!File.Exists(libraryFile)) return null;
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+            using (var stream = File.OpenRead(libraryFile)) return Convert.ToBase64String(hash.ComputeHash(stream));
         }
     }
 }

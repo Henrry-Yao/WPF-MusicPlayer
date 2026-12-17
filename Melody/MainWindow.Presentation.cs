@@ -68,43 +68,21 @@ namespace Melody
         private void LoadTrackPresentation(Song song)
         {
             ClearTrackPresentation();
-            LyricsButton.IsEnabled = true;
-            // 仅读取正在播放歌曲的封面，不缓存全部音乐的图片。
-            try
+            CoverButton.IsEnabled = true;
+            var bitmap = Assets.GetCover(song);
+            if (bitmap != null)
             {
-                using (var audio = TagLib.File.Create(song.FilePath))
-                {
-                    var pictures = audio.Tag.Pictures;
-                    var picture = pictures.FirstOrDefault(x => x.Type == TagLib.PictureType.FrontCover) ?? pictures.FirstOrDefault();
-                    if (picture != null)
-                    {
-                        byte[] data = picture.Data.Data;
-                        if (data.Length > 0 && data.Length <= 16 * 1024 * 1024)
-                        {
-                            using (var stream = new MemoryStream(data))
-                            {
-                                var bitmap = new BitmapImage();
-                                bitmap.BeginInit();
-                                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                                bitmap.DecodePixelWidth = 320;
-                                bitmap.StreamSource = stream;
-                                bitmap.EndInit();
-                                bitmap.Freeze();
-                                CoverDisc.Fill = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
-                                CoverDisc.Visibility = Visibility.Visible;
-                                BottomCover.Fill = CoverDisc.Fill;
-                                BottomCover.Visibility = Visibility.Visible;
-                            }
-                        }
-                    }
-                }
+                CoverDisc.Fill = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                CoverDisc.Visibility = Visibility.Visible;
+                BottomCover.Fill = CoverDisc.Fill;
+                BottomCover.Visibility = Visibility.Visible;
             }
-            catch (Exception) { /* 无封面或图像损坏，保留默认唱片。 */ }
-            string path = Path.ChangeExtension(song.FilePath, ".lrc");
-            if (File.Exists(path)) LoadLyrics(path, false);
-            else LyricsHint.Text = "暂无歌词。可载入 LRC 文件，或将同名 LRC 放在音乐文件旁。";
+            NowPlayingDetail.SetTrack(song, bitmap);
+            ApplyDetailPalette();
+            string path = Assets.GetLyricsPath(song);
+            if (path != null) LoadLyrics(path, false);
+            else ClearLyrics("暂无歌词，添加一次后将自动保存。");
         }
-
         private void ClearTrackPresentation()
         {
             ResetRecord();
@@ -112,7 +90,8 @@ namespace Melody
             BottomCover.Fill = null;
             BottomCover.Visibility = Visibility.Collapsed;
             CoverDisc.Visibility = Visibility.Collapsed;
-            LyricsButton.IsEnabled = false;
+            CoverButton.IsEnabled = false;
+            NowPlayingDetail.SetTrack(null, null);
             ClearLyrics("播放音乐后自动匹配同名 LRC 文件。");
         }
 
@@ -124,15 +103,13 @@ namespace Melody
             LyricsScroll.ScrollToTop();
             LyricsHint.Text = message;
             LyricsHint.Visibility = Visibility.Visible;
+            NowPlayingDetail.SetLyrics(lyricLines, message);
         }
 
         private void ChooseLyrics_Click(object sender, RoutedEventArgs e)
         {
-            if (currentSong == null) return;
-            var dialog = new OpenFileDialog { Title = "选择当前歌曲的歌词", Filter = "LRC 歌词 (*.lrc)|*.lrc", CheckFileExists = true };
-            if (dialog.ShowDialog() == true) LoadLyrics(dialog.FileName, true);
+            if (currentSong != null) ChooseLyricsForSong(currentSong, this);
         }
-
         private void LoadLyrics(string path, bool manual)
         {
             try
@@ -150,6 +127,7 @@ namespace Melody
                     LyricsPanel.Children.Add(block);
                 }
                 LyricsHint.Visibility = Visibility.Collapsed;
+                NowPlayingDetail.SetLyrics(lyricLines, null);
                 UpdateLyrics(manual && mediaReady ? MusicPlayer.Position : TimeSpan.Zero);
                 if (manual) StatusText.Text = "已载入歌词：" + Path.GetFileName(path);
             }
@@ -162,6 +140,7 @@ namespace Melody
 
         private void UpdateLyrics(TimeSpan position)
         {
+            NowPlayingDetail.UpdatePosition(position.TotalSeconds);
             int next = LrcLyrics.FindCurrent(lyricLines, position.TotalSeconds);
             if (next == activeLyric) return;
             if (activeLyric >= 0 && activeLyric < LyricsPanel.Children.Count)
@@ -196,20 +175,20 @@ namespace Melody
             ITheme theme = helper.GetTheme();
             theme.SetBaseTheme(light ? MaterialDesignThemes.Wpf.Theme.Light : MaterialDesignThemes.Wpf.Theme.Dark);
             helper.SetTheme(theme);
-            SetBrush("AppBackground", light ? "#F5F7F7" : "#151719");
-            SetBrush("PanelBackground", light ? "#FFFFFF" : "#202326");
-            SetBrush("MutedText", light ? "#536361" : "#A2AAAE");
-            SetBrush("AccentText", light ? "#00695C" : "#82D6BF");
-            SetBrush("MainText", light ? "#203331" : "#F0F3F4");
-            SetBrush("SidebarBackground", light ? "#E8EFED" : "#1D2023");
-            SetBrush("DividerBrush", light ? "#CCDAD7" : "#363D40");
-            SetBrush("SearchBackground", light ? "#E5EBE9" : "#272C2F");
-            SetBrush("SelectedBackground", light ? "#D0E9E1" : "#30463F");
-            SetBrush("HoverBackground", light ? "#E3EDE9" : "#292F32");
-            SetBrush("StripeBackground", light ? "#F0F4F2" : "#1B1F21");
-            SetBrush("AccentButton", light ? "#00796B" : "#82D6BF");
-            SetBrush("AccentButtonText", light ? "#FFFFFF" : "#13352C");
-            SetBrush("PlayerBackground", light ? "#E8EFED" : "#24282B");
+            SetBrush("AppBackground", light ? "#F3F6F7" : "#10171D");
+            SetBrush("PanelBackground", light ? "#FFFFFF" : "#172229");
+            SetBrush("MutedText", light ? "#5D7079" : "#97A9B2");
+            SetBrush("AccentText", light ? "#00695C" : "#9CE6CA");
+            SetBrush("MainText", light ? "#20333B" : "#EFF5F5");
+            SetBrush("SidebarBackground", light ? "#E9F0F2" : "#131C23");
+            SetBrush("DividerBrush", light ? "#D5E0E4" : "#2A3942");
+            SetBrush("SearchBackground", light ? "#E6EEF1" : "#1B2831");
+            SetBrush("SelectedBackground", light ? "#D6EBE3" : "#243F3C");
+            SetBrush("HoverBackground", light ? "#E2ECEE" : "#23323C");
+            SetBrush("StripeBackground", light ? "#EBF1F3" : "#131D25");
+            SetBrush("AccentButton", light ? "#00796B" : "#9CE6CA");
+            SetBrush("AccentButtonText", light ? "#FFFFFF" : "#143B31");
+            SetBrush("PlayerBackground", light ? "#E9F0F2" : "#172129");
             lightTheme = light;
             ThemeButton.Content = light ? "切换深色主题" : "切换浅色主题";
         }

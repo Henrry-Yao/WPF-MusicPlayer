@@ -13,6 +13,8 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
     <FileAlignment>512</FileAlignment>
+    <BundledDependenciesPath Condition=" '$(BundledDependenciesPath)' == '' ">$(MSBuildProjectDirectory)\..\lib</BundledDependenciesPath>
+    <UseBundledDependencies Condition=" '$(UseBundledDependencies)' == '' and Exists('$(BundledDependenciesPath)\MaterialDesignThemes.Wpf.dll') and Exists('$(BundledDependenciesPath)\TagLibSharp.dll') ">true</UseBundledDependencies>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols><DebugType>full</DebugType><Optimize>false</Optimize><OutputPath>bin\Debug\</OutputPath><DefineConstants>DEBUG;TRACE</DefineConstants>
@@ -21,22 +23,39 @@
     <DebugType>pdbonly</DebugType><Optimize>true</Optimize><OutputPath>bin\Release\</OutputPath><DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.Windows.Forms"/>
     <Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.Xml"/><Reference Include="System.Xml.Linq"/><Reference Include="System.Xaml"/><Reference Include="WindowsBase"/><Reference Include="PresentationCore"/><Reference Include="PresentationFramework"/>
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition=" '$(UseBundledDependencies)' != 'true' ">
     <PackageReference Include="MaterialDesignThemes" Version="4.9.0" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(UseBundledDependencies)' == 'true' ">
+    <Reference Include="MaterialDesignThemes.Wpf"><HintPath>$(BundledDependenciesPath)\MaterialDesignThemes.Wpf.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="MaterialDesignColors"><HintPath>$(BundledDependenciesPath)\MaterialDesignColors.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Microsoft.Xaml.Behaviors"><HintPath>$(BundledDependenciesPath)\Microsoft.Xaml.Behaviors.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="TagLibSharp"><HintPath>$(BundledDependenciesPath)\TagLibSharp.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></ApplicationDefinition>
     <Page Include="MainWindow.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\NowPlayingView.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\PlaylistSongPicker.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Compile Include="Views\PlaylistSongPicker.xaml.cs"><DependentUpon>PlaylistSongPicker.xaml</DependentUpon></Compile>
+    <Compile Include="Views\NowPlayingView.xaml.cs"><DependentUpon>NowPlayingView.xaml</DependentUpon></Compile>
+    <Compile Include="Services\AssetStore.cs"/>
+    <Compile Include="Services\BundleImporter.cs"/>
     <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
     <Compile Include="Models\Song.cs" />
     <Compile Include="Models\Playlist.cs" />
     <Compile Include="Models\LrcLyrics.cs" />
     <Compile Include="MainWindow.Presentation.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Interface.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Assets.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Session.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
     <Compile Include="MainWindow.Library.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.LibraryActions.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

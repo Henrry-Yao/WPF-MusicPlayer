@@ -1,12 +1,12 @@
 # Melody — 本地音乐播放器
 
-当前版本为 V4.0：界面、收藏显示与播放快捷操作已更新。详见 [V4 功能与验收说明](README_V4.md)；下文保留 V3 的功能说明。
+当前代码在 V4 基础上加入歌单多选、素材持久保存、大歌词页和播放会话恢复。详见 [增强版使用说明](README_REFINED.md)；[V4 说明](README_V4.md) 与下文保留历史功能记录。
 
 ## 环境与启动
 - Visual Studio 2019，.NET 桌面开发工作负载，.NET Framework 4.7.2 开发包。
 - C# 7.3，WPF，MaterialDesignThemes 4.9.0，TagLibSharp 2.3.0（与 V2 相同）。
 - 在当前 Git 仓库目录打开 `Melody.sln`，还原 NuGet 包，Ctrl+Shift+B 编译，F5 运行。后续版本继续在这个目录更新。
-- 更新前关闭正在运行的 Melody；建议备份 `%LOCALAPPDATA%\Melody\library.xml` 和 `theme.txt`。V4 沿用原数据格式。
+- 更新前关闭正在运行的 Melody，并备份 `%LOCALAPPDATA%\Melody\library.xml` 和 `theme.txt`。增强版读取旧版 XML，首次保存时会备份 v2 文件并升级到 v3；升级后避免与旧版程序交替使用。
 
 ## 版本管理
 

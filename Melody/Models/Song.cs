@@ -8,6 +8,10 @@ namespace Melody.Models
     // 音乐库只记录文件路径和信息，不复制音频，也不修改原文件。
     public class Song : INotifyPropertyChanged
     {
+        public string Id { get; internal set; } = Guid.NewGuid().ToString("N");
+        public string LyricsAsset { get; internal set; } = "";
+        public string CoverAsset { get; internal set; } = "";
+        public bool CoverIsCustom { get; internal set; }
         public string FilePath { get; private set; }
         public string Title { get; private set; }
         public string Artist { get; private set; }

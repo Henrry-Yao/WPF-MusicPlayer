@@ -33,6 +33,7 @@ namespace Melody
         {
             if (!string.IsNullOrWhiteSpace(dataDirectory)) libraryFile = Path.Combine(Path.GetFullPath(dataDirectory), "library.xml");
             InitializeComponent();
+            if (DesignerProperties.GetIsInDesignMode(this)) return;
             songView = CollectionViewSource.GetDefaultView(songs);
             songView.Filter = FilterSong;
             SongGrid.ItemsSource = songView;
